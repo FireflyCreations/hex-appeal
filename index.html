@@ -764,12 +764,12 @@ const start=d=>{
   if(G.phase==='over')showEnd();else if(cur().ai)aiTurn()}
  else $('setup').hidden=false};
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.ai|claudeusercontent/.test(location.hostname))addEventListener('load',async()=>{
- const sw=navigator.serviceWorker,had=!!sw.controller,el=$('upd'),seen=new WeakSet();let reloading=false,stuck=0;
+ const sw=navigator.serviceWorker,el=$('upd'),seen=new WeakSet();let had=!!sw.controller,reloading=false,stuck=0;
  const show=()=>{$('upd-t').textContent=had?'Updating Hex Appeal':'Getting ready for offline play';$('upd-s').textContent=had?'Your game is saved and picks up right where you left off.':'This only happens once.';el.hidden=false;clearTimeout(stuck);stuck=setTimeout(()=>{$('upd-go').hidden=false},25000)};
  const hide=()=>{el.hidden=true;clearTimeout(stuck)};
- const watch=w=>{if(!w||seen.has(w))return;seen.add(w);show();w.addEventListener('statechange',()=>{if(w.state==='redundant')hide();if(w.state==='activated'&&!had)setTimeout(hide,400)})};
+ const watch=w=>{if(!w||seen.has(w))return;seen.add(w);const first=!had;show();w.addEventListener('statechange',()=>{if(w.state==='redundant')hide();if(w.state==='activated'&&first)setTimeout(hide,400)})};
  sw.addEventListener('message',e=>{const d=e.data||{};if(d.type==='ha-progress'){const pc=Math.round(d.done/d.total*100);$('upd-bar').style.width=pc+'%';$('upd-n').textContent=d.done<d.total?`Downloading ${d.done+1} of ${d.total}…`:'Finishing up…'}});
- sw.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=true;$('upd-n').textContent='Restarting…';setTimeout(()=>location.reload(),300)}});
+ sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(!reloading){reloading=true;$('upd-n').textContent='Restarting…';setTimeout(()=>location.reload(),300)}});
  $('upd-go').onclick=()=>location.reload();
  try{const reg=await sw.register('sw.js');watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
   reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}catch(e){}
