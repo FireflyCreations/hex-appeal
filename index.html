@@ -587,7 +587,7 @@ function per(p){const B=PERS[p.name.split(' ')[0]]||{set:0,curse:.4,pile:.25,ris
   set:B.set*Math.min(1,G.deck.length/18)+(behind>.25?-.1:0),
   // Curses are only worth hoarding when someone has a fat hand to pick from, or someone to get back at.
   curse:B.curse*(fat>=5?1.15:fat>=3?.8:.35)+(M.grudge?.25:0)}}
-function quip(p,k){if(!p.ai)return;const a=per(p).q[k];if(a&&Math.random()<.6)log(`${p.name}: “${a[Math.random()*a.length|0]}”`)}
+function quip(p,k){if(!p.ai||G.done)return;const a=per(p).q[k];if(a&&Math.random()<.6)log(`${p.name}: “${a[Math.random()*a.length|0]}”`)}
 // A rival's own taste on top of the plain card value, with a little noise so she isn't a machine.
 function aval(p,cs,jit=0){const P=per(p),n=t=>cnt(cs,t);
  const lone=Math.max(0,n('hawk')-n('mouse')-n('ouija'))+Math.max(0,n('mouse')-n('hawk'));
@@ -606,7 +606,8 @@ function aiEnd(p,s,cb,r){
  if(s-mx>=margin)return 'dare';
  if(ev('nohaggle'))return s-mx>=0&&(dk<8||r<.35)?'dare':null;
  if(mine>=G.target&&R.every((o,k)=>mine>o.total+E[k]))return 'stop';
- if(dk>5&&R.some((o,k)=>o.total+E[k]>=G.target&&o.total+E[k]>=mine))return null;
+ // Never hand a rival the win: if she might reach the target on this brew and I can't top her, keep brewing.
+ if(dk>3&&R.some((o,k)=>o.total+E[k]+1.5>=G.target&&o.total+E[k]+1.5>=mine))return null;
  if(lead-p.total>12&&s<11&&dk>14)return null;
  if(s>=9-P.risk*2||dk<10||mx>=s-1||hmax>=7||r<.5+P.risk*.3)return 'stop';
  return null}
