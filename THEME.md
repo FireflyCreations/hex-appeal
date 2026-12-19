@@ -1,4 +1,4 @@
-# Hex Appeal: theme guide
+# Coven: theme guide
 
 Once a month the sisters gather at the old house on Thornfield Road for wine, gossip and a little light cursing. You're a witch at the table, stealing ingredients, casting spells on your friends and brewing the strongest potion before the candles burn out.
 

@@ -1,6 +1,6 @@
 {
-  "name": "Hex Appeal",
-  "short_name": "Hex Appeal",
+  "name": "Coven",
+  "short_name": "Coven",
   "description": "A witchy card game: draw ingredients, cast pairs for spells, and end the night safely or tempt fate.",
   "start_url": "./",
   "scope": "./",

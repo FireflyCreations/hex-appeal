@@ -1,4 +1,4 @@
-# Hex Appeal
+# Coven
 
 A fast mobile card game for 1 player against 1–3 rival witches. Draw ingredients, cast pairs for spells, and decide whether to end the night safely ("So mote it be!") or tempt fate for a bigger brew.
 
