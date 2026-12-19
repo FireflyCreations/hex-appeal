@@ -495,7 +495,7 @@ async function playPair(p,cards,choose){
  else if(kind==='steal'){
   const tgt=await choose.steal();
   if(tgt){for(let i=0;i<(ev('twofer')?2:1)&&tgt.hand.length;i++){const c=tgt.hand.splice(Math.random()*tgt.hand.length|0,1)[0];p.hand.push(c);
-   log(!p.ai?`You stuck a needle in ${tgt.name}’s poppet and took her ${lbl(c)}!`:!tgt.ai?`${p.name} stuck a needle in your poppet. Your ${lbl(c)} is hers now!`:`${p.name} cursed a card out of ${tgt.name}.`)}quip(p,'steal');gained(p)}
+   log(!p.ai?`You stuck a needle in ${tgt.name}’s poppet and took her ${lbl(c)}!`:!tgt.ai?`${p.name} stuck a needle in your poppet. Your ${lbl(c)} is hers now!`:`${p.name} cursed a card out of ${tgt.name}.`)}quip(p,'steal');if(tgt.ai)mood(tgt).grudge=p.name;gained(p)}
   else log(`${w} cast ${icons}, but nobody had anything to curse.`)}
  else if(kind==='spook'){G.spook={by:G.cur};log(`${w} cast ${icons}. Everyone else has the evil eye on them: top pantry card only, no pairs, no ending the round until ${p.ai?p.name+"'s":'your'} next turn.`)}
  else if(kind==='basement'){
@@ -524,8 +524,11 @@ function endRound(info){
   const c=rows[info.caller],nm=who(c.p),beat=rows.some(r=>r!==c&&r.cards>c.cards);
   if(!beat){c.gain=c.cards+c.color;rows.forEach(r=>{if(r!==c)r.gain=r.color});head=`${nm} tempted fate and fate blinked: full points plus aura bonus. Everyone else gets only their aura bonus.`}
   else{c.gain=c.color;rows.forEach(r=>{if(r!==c)r.gain=r.cards});head=`${nm} tempted fate and fate bit back: aura bonus only. Everyone else scores their brews.`}}
+ G.players.forEach(p=>{if(p.ai){const M=mood(p);M.nerve*=.5}});
+ if(info&&info.type==='dare'){const c=rows[info.caller].p;if(c.ai){const M=mood(c),won=!rows.some(r=>r.p!==c&&r.cards>rows[info.caller].cards);M.nerve=Math.max(-.7,Math.min(.5,M.nerve+(won?.3:-.5)));setTimeout(()=>quip(c,won?'bold':'burned'),0)}}
  rows.forEach(r=>r.p.total+=r.gain);
  log(head+' '+rows.map(r=>`${r.p.name} +${r.gain} (${r.p.total})`).join(', ')+'.');
+ {const mx=Math.max(...G.players.map(p=>p.total));G.players.forEach(p=>{if(p.ai){const M=mood(p),b=(mx-p.total)/G.target>.3;if(b&&!M.vow)setTimeout(()=>quip(p,'behind'),0);M.vow=b}})}
  G.starter=info?(info.caller+1)%N:(G.starter+1)%N;
  G.summary={head,rows:rows.map(r=>({name:r.p.name,cards:r.cards,color:r.color,gain:r.gain,total:r.p.total,hand:sortHand(all(r.p))}))};
  const max=Math.max(...G.players.map(p=>p.total)),top=G.players.filter(p=>p.total===max);
@@ -554,16 +557,34 @@ const PERS={
  Ophelia:{set:.25,curse:.25,pile:.1,risk:-.4,q:{
   stop:['Patience is a poison too, darling.','That’s quite enough excitement for one night.'],
   dare:['Fate owes me a favour.','Go on. Disappoint me.'],
-  steal:['I’ll take that. You weren’t using it.','Mine now. Don’t sulk.']}},
+  steal:['I’ll take that. You weren’t using it.','Mine now. Don’t sulk.'],
+  burned:['Noted. I won’t make that mistake twice.'],bold:['Fortune favours the well-prepared.'],
+  behind:['Fine. No more waiting politely.'],grudge:['I remember everything, dear.']}},
  Delphine:{set:0,curse:1,pile:.25,risk:0,q:{
   stop:['Pour it out, girls. I’ve seen enough.','Cauldron’s ready. Try to keep up.'],
   dare:['Beat me. I’ll wait.','Seal it. Let’s see who blinks.'],
-  steal:['Hold still. This won’t hurt me at all.','A little prick, a little gift.']}},
+  steal:['Hold still. This won’t hurt me at all.','A little prick, a little gift.'],
+  burned:['Hm. Fate cheats. So will I.'],bold:['Told you. I always know.'],
+  behind:['Laugh now. I’m keeping a list.'],grudge:['You took from me. I take back. With interest.']}},
  Mags:{set:-.1,curse:.45,pile:.5,risk:.5,q:{
   stop:['Kettle’s boiling. Done!','Oh, I can’t wait. So mote it be!'],
   dare:['Ooh, let’s make it interesting.','What’s the worst that could happen?'],
-  steal:['Finders keepers, sweetheart.','Ooh, shiny. Thanks, love.']}}};
-const per=p=>PERS[p.name.split(' ')[0]]||{set:0,curse:.4,pile:.25,risk:0,q:{}};
+  steal:['Finders keepers, sweetheart.','Ooh, shiny. Thanks, love.'],
+  burned:['Ow. Okay. Maybe slower next time.'],bold:['Ha! Again! Again!'],
+  behind:['Right, all or nothing then!'],grudge:['Oi! I want that back!']}}};
+// Her nature is the starting point; the game bends it. She remembers how fate treated her (nerve) and who cursed her (grudge).
+const mood=p=>p.mood||(p.mood={nerve:0,grudge:null});
+function per(p){const B=PERS[p.name.split(' ')[0]]||{set:0,curse:.4,pile:.25,risk:0,q:{}},M=mood(p);
+ const lead=Math.max(...G.players.filter(o=>o!==p).map(o=>o.total)),behind=Math.max(0,lead-p.total)/G.target,ahead=Math.max(0,p.total-lead)/G.target;
+ const opp=G.players.filter(o=>o!==p).map(o=>o.hand.length),fat=Math.max(...opp);
+ return{q:B.q,
+  // Falling behind makes anyone bolder and grabbier; a comfortable lead near the finish makes anyone careful.
+  risk:B.risk+behind*1.4-(ahead>.1&&p.total>G.target*.6?.35:0)+M.nerve,
+  pile:B.pile+behind*.35,
+  // Sets need time: collecting loses its charm as the pantry empties.
+  set:B.set*Math.min(1,G.deck.length/18)+(behind>.25?-.1:0),
+  // Curses are only worth hoarding when someone has a fat hand to pick from, or someone to get back at.
+  curse:B.curse*(fat>=5?1.15:fat>=3?.8:.35)+(M.grudge?.25:0)}}
 function quip(p,k){if(!p.ai)return;const a=per(p).q[k];if(a&&Math.random()<.6)log(`${p.name}: “${a[Math.random()*a.length|0]}”`)}
 // A rival's own taste on top of the plain card value, with a little noise so she isn't a machine.
 function aval(p,cs,jit=0){const P=per(p),n=t=>cnt(cs,t);
@@ -605,7 +626,9 @@ async function aiTurn(){
   if(!await wait(650))return}
  const ai={
   fox:async()=>{let b=null,bd=-9;G.piles.forEach((pl,i)=>pl.forEach(c=>{const d=val(p.hand.concat(c))-val(p.hand);if(d>bd){bd=d;b=[i,c]}}));return b},
-  steal:async()=>stealTargets(p).sort((a,b)=>(b.total+est(b))-(a.total+est(a))||b.hand.length-a.hand.length)[0]||null,
+  steal:async()=>{const t=stealTargets(p),g=mood(p).grudge,w=o=>o.total+est(o)+(o.name===g?4:0);
+   const v=t.sort((a,b)=>w(b)-w(a)||b.hand.length-a.hand.length)[0]||null;
+   if(v&&v.name===g){quip(p,'grudge');mood(p).grudge=null}return v},
   basement:async top=>best(p,top)};
  for(let again=!sp;again&&G.phase==='act';){
   again=false;const h=p.hand,f=t=>h.filter(c=>c.t===t),fx=await ai.fox(),cp=f('coupon').slice(0,1);
