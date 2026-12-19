@@ -7,8 +7,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Hex Appeal</title>
 <meta name="claude:search" content="Hex Appeal is a witchy card game for phones: you and one to three rival witches forage ingredients, cast spell pairs like summoning circles, hourglass hexes, tarot cards and poppet curses, gather nightshade and dragon’s blood, and collect the Four Sisters to raise the coven. Optional extra ingredients, moon omens, a tutorial, cheat sheet and copyable game log.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0c0611">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hex Appeal">
 <style>
 :root{color-scheme:dark;--bg2:#24122c;--ink:#fff3e0;--dim:#e6c9cc;--moon:#f3dca0;--acc:#e9c46a;
 --purple:#a46bff;--yellow:#e9c46a;--green:#2fcf8e;--blue:#5b7cff;--pink:#e2334f;--orange:#c9ced8;--white:#f3e6cf;--cw:clamp(76px,23vw,116px)}
@@ -243,6 +250,16 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 .kopt .q{max-width:none}
 .dg{color:var(--acc);white-space:nowrap}
 .kh{margin-top:8px}.kh small{display:block;color:var(--dim);font-size:11px}.kh .minis{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:3px}
+/* ===== app install / update screen ===== */
+#upd{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2a1433,#07030a 70%);padding:24px;text-align:center}
+#upd[hidden]{display:none}
+.upd-c{width:min(320px,100%)}.upd-c img{border-radius:20px;box-shadow:0 0 24px #e9c46a55}
+#upd h2{font:800 20px Cinzel,serif;color:var(--acc);margin:14px 0}
+.upd-track{height:10px;border-radius:99px;background:#ffffff18;overflow:hidden}
+#upd-bar{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7a1f3a,#e9c46a);transition:width .25s}
+#upd-n{margin:12px 0 6px;font-weight:800}
+#upd small{color:var(--dim);display:block}
+#upd-go{margin-top:16px;width:100%}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -266,6 +283,7 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
   </section>
 </div>
 
+<div id="upd" hidden role="alertdialog" aria-live="polite" aria-labelledby="upd-t"><div class="upd-c"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2 id="upd-t">Updating Hex Appeal</h2><div class="upd-track"><i id="upd-bar"></i></div><p id="upd-n">Checking for files…</p><small id="upd-s"></small><button id="upd-go" class="opt" hidden>Taking too long? Tap to restart</button></div></div>
 <div id="modal" hidden><div class="box"><h2 id="mt"></h2><div id="mb"></div><div id="mo"></div></div></div>
 
 <div id="setup" hidden><div class="box">
@@ -592,7 +610,7 @@ async function humanPlay(){
 /* ---------- render ---------- */
 let lastLog='',flyFrom=null,seen=new Set(),pileTop=[null,null];
 function render(){
- if(!G)return;
+ if(!G)return;save();
  $('me').style.visibility='visible';
  const me=G.players[0],mine=cur()===me,sp=hypnotised();
  $('rnd').textContent=`Night ${G.round} · first to ${G.target}`;
@@ -736,12 +754,26 @@ const o=store.get('cc-opts',{x:false,e:false});$('optX').checked=!!o.x;$('optE')
 document.querySelectorAll('#setup [data-n]').forEach(b=>b.onclick=()=>newGame(+b.dataset.n,{x:$('optX').checked,e:$('optE').checked}));
 addEventListener('resize',render);
 
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{if(!G)return;if(G.done&&G.phase==='over')store.set('cc-save',null);else store.set('cc-save',G)},300)}
 const start=d=>{
+ if(!(d&&d.players)){const sv=store.get('cc-save',null);if(sv&&sv.players&&!sv.done)d=sv}
  if(d&&d.players){G=d;busy=false;G.opts=G.opts||{};G.evDeck=G.evDeck||[];
   if(G.pending){G.deck.push(...G.pending);G.pending=null}
   render();
   if(G.phase==='over')showEnd();else if(cur().ai)aiTurn()}
  else $('setup').hidden=false};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.ai|claudeusercontent/.test(location.hostname))addEventListener('load',async()=>{
+ const sw=navigator.serviceWorker,had=!!sw.controller,el=$('upd'),seen=new WeakSet();let reloading=false,stuck=0;
+ const show=()=>{$('upd-t').textContent=had?'Updating Hex Appeal':'Getting ready for offline play';$('upd-s').textContent=had?'Your game is saved and picks up right where you left off.':'This only happens once.';el.hidden=false;clearTimeout(stuck);stuck=setTimeout(()=>{$('upd-go').hidden=false},25000)};
+ const hide=()=>{el.hidden=true;clearTimeout(stuck)};
+ const watch=w=>{if(!w||seen.has(w))return;seen.add(w);show();w.addEventListener('statechange',()=>{if(w.state==='redundant')hide();if(w.state==='activated'&&!had)setTimeout(hide,400)})};
+ sw.addEventListener('message',e=>{const d=e.data||{};if(d.type==='ha-progress'){const pc=Math.round(d.done/d.total*100);$('upd-bar').style.width=pc+'%';$('upd-n').textContent=d.done<d.total?`Downloading ${d.done+1} of ${d.total}…`:'Finishing up…'}});
+ sw.addEventListener('controllerchange',()=>{if(had&&!reloading){reloading=true;$('upd-n').textContent='Restarting…';setTimeout(()=>location.reload(),300)}});
+ $('upd-go').onclick=()=>location.reload();
+ try{const reg=await sw.register('sw.js');watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
+  reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}catch(e){}
+});
 window.claude?.hot?.snapshot?.(()=>G);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
