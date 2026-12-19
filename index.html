@@ -495,7 +495,7 @@ async function playPair(p,cards,choose){
  else if(kind==='steal'){
   const tgt=await choose.steal();
   if(tgt){for(let i=0;i<(ev('twofer')?2:1)&&tgt.hand.length;i++){const c=tgt.hand.splice(Math.random()*tgt.hand.length|0,1)[0];p.hand.push(c);
-   log(!p.ai?`You stuck a needle in ${tgt.name}’s poppet and took her ${lbl(c)}!`:!tgt.ai?`${p.name} stuck a needle in your poppet. Your ${lbl(c)} is hers now!`:`${p.name} cursed a card out of ${tgt.name}.`)}gained(p)}
+   log(!p.ai?`You stuck a needle in ${tgt.name}’s poppet and took her ${lbl(c)}!`:!tgt.ai?`${p.name} stuck a needle in your poppet. Your ${lbl(c)} is hers now!`:`${p.name} cursed a card out of ${tgt.name}.`)}quip(p,'steal');gained(p)}
   else log(`${w} cast ${icons}, but nobody had anything to curse.`)}
  else if(kind==='spook'){G.spook={by:G.cur};log(`${w} cast ${icons}. Everyone else has the evil eye on them: top pantry card only, no pairs, no ending the round until ${p.ai?p.name+"'s":'your'} next turn.`)}
  else if(kind==='basement'){
@@ -506,11 +506,11 @@ async function playPair(p,cards,choose){
  sortHand(p.hand)}
 const stealTargets=p=>G.players.filter((o,i)=>o!==p&&o.hand.length&&!(G.dare&&G.dare.caller===i));
 
-function callStop(){G.extra=0;log(`${cur().ai?cur().name+' says':'You say'} “SO MOTE IT BE!”`);endRound({type:'stop',caller:G.cur})}
+function callStop(){G.extra=0;quip(cur(),'stop');log(`${cur().ai?cur().name+' says':'You say'} “SO MOTE IT BE!”`);endRound({type:'stop',caller:G.cur})}
 async function callDare(){
  G.extra=0;
  if(await conj())return;
- G.dare={caller:G.cur};
+ quip(cur(),'dare');G.dare={caller:G.cur};
  log(`${cur().ai?cur().name+' tempts':'You tempt'} FATE! Those cards are sealed. Everyone else gets one last turn.`);
  G.cur=(G.cur+1)%G.players.length;startTurn()}
 
@@ -549,6 +549,29 @@ async function showEnd(){
  if(G.done)$('setup').hidden=false;else newRound()}
 
 /* ---------- AI ---------- */
+// Each rival has a personality: what she likes to keep, how readily she grabs from the ash piles, and how much risk she takes.
+const PERS={
+ Ophelia:{set:.25,curse:.25,pile:.1,risk:-.4,q:{
+  stop:['Patience is a poison too, darling.','That’s quite enough excitement for one night.'],
+  dare:['Fate owes me a favour.','Go on. Disappoint me.'],
+  steal:['I’ll take that. You weren’t using it.','Mine now. Don’t sulk.']}},
+ Delphine:{set:0,curse:1,pile:.25,risk:0,q:{
+  stop:['Pour it out, girls. I’ve seen enough.','Cauldron’s ready. Try to keep up.'],
+  dare:['Beat me. I’ll wait.','Seal it. Let’s see who blinks.'],
+  steal:['Hold still. This won’t hurt me at all.','A little prick, a little gift.']}},
+ Mags:{set:-.1,curse:.45,pile:.5,risk:.5,q:{
+  stop:['Kettle’s boiling. Done!','Oh, I can’t wait. So mote it be!'],
+  dare:['Ooh, let’s make it interesting.','What’s the worst that could happen?'],
+  steal:['Finders keepers, sweetheart.','Ooh, shiny. Thanks, love.']}}};
+const per=p=>PERS[p.name.split(' ')[0]]||{set:0,curse:.4,pile:.25,risk:0,q:{}};
+function quip(p,k){if(!p.ai)return;const a=per(p).q[k];if(a&&Math.random()<.6)log(`${p.name}: “${a[Math.random()*a.length|0]}”`)}
+// A rival's own taste on top of the plain card value, with a little noise so she isn't a machine.
+function aval(p,cs,jit=0){const P=per(p),n=t=>cnt(cs,t);
+ const lone=Math.max(0,n('hawk')-n('mouse')-n('ouija'))+Math.max(0,n('mouse')-n('hawk'));
+ return val(cs)+Math.min(lone,1)*P.curse+(n('acorn')+n('mush')+n('fly')+n('lamp'))*P.set*.3+(jit?(Math.random()-.5)*jit:0)}
+// Does this card finish a pair for her?
+const pairs=cs=>(cnt(cs,'fox')>>1)+(cnt(cs,'owl')>>1)+(cnt(cs,'frog')>>1)+Math.min(cnt(cs,'hawk'),cnt(cs,'mouse')+cnt(cs,'ouija'));
+const completes=(h,c)=>pairs(h.concat(c))>pairs(h);
 // What a rival can see of another player: cast cards plus a rough value per hidden card.
 const est=o=>score(o.played.flat())+.7*o.hand.length;
 // Public interest of a face-up card to the other players (used to decide which pile to cover).
@@ -556,23 +579,23 @@ const threat=(p,c)=>Math.max(0,...G.players.filter(o=>o!==p).map(o=>val(o.played
 function aiEnd(p,s,cb,r){
  const R=G.players.filter(o=>o!==p),E=R.map(est),mx=Math.max(...E),hmax=Math.max(...R.map(o=>o.hand.length)),dk=G.deck.length;
  const mine=p.total+s,lead=Math.max(...R.map(o=>o.total));
- const margin=1.8+.6*R.length+.15*hmax;
+ const P=per(p),margin=1.8+.6*R.length+.15*hmax-P.risk*.8;
  if(s-mx>=margin)return 'dare';
  if(ev('nohaggle'))return s-mx>=0&&(dk<8||r<.35)?'dare':null;
  if(mine>=G.target&&R.every((o,k)=>mine>o.total+E[k]))return 'stop';
  if(dk>5&&R.some((o,k)=>o.total+E[k]>=G.target&&o.total+E[k]>=mine))return null;
  if(lead-p.total>12&&s<11&&dk>14)return null;
- if(s>=9||dk<10||mx>=s-1||hmax>=7||r<.5)return 'stop';
+ if(s>=9-P.risk*2||dk<10||mx>=s-1||hmax>=7||r<.5+P.risk*.3)return 'stop';
  return null}
-const best=(p,cs)=>cs.reduce((a,b)=>val(p.hand.concat(b))>val(p.hand.concat(a))?b:a);
+const best=(p,cs,jit=.35)=>{const sc=cs.map(c=>aval(p,p.hand.concat(c),jit));return cs[sc.indexOf(Math.max(...sc))]};
 async function aiTurn(){
  if(busy)return;busy=true;const p=cur(),sp=hypnotised(),gid=G.id,r=Math.random();
  const wait=async ms=>{await sleep(ms);while(G&&G.id===gid&&(!$('modal').hidden||!$('setup').hidden))await sleep(250);return G&&G.id===gid};
- if(!await wait(700))return;
+ if(!await wait(450+Math.random()*700))return;
  if(G.phase==='draw'){
-  const base=val(p.hand);let bi=-1,bd=-9;
-  if(!sp)G.piles.forEach((pl,i)=>{if(pl.length){const d=val(p.hand.concat(pl.at(-1)))-base;if(d>bd){bd=d;bi=i}}});
-  if(bi>=0&&(bd>=1.2||G.deck.length<2&&bd>0))takePile(bi);
+  const P=per(p),base=aval(p,p.hand);let bi=-1,bd=-9;
+  if(!sp)G.piles.forEach((pl,i)=>{if(pl.length){const c=pl.at(-1),d=aval(p,p.hand.concat(c),.3)-base+(completes(p.hand,c)?.5+P.pile:0);if(d>bd){bd=d;bi=i}}});
+  if(bi>=0&&(bd>=1.2-P.pile*.4||G.deck.length<2&&bd>0))takePile(bi);
   else{const d=drawN();
    if(d.length<2)keepCard(d[0]);
    else{const keep=best(p,d),toss=d.filter(c=>c!==keep);
