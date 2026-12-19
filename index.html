@@ -271,6 +271,11 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #app{position:fixed;top:0;bottom:0;left:0;right:0;height:auto;margin:0 auto}
 .inspect .card{--cw:min(56vw,30dvh,220px)!important}
+/* two-row action bar */
+#bar{flex-wrap:wrap;row-gap:6px;padding-top:4px}
+#played{margin-left:auto;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;max-width:45%}
+#acts{order:3;flex:1 0 100%;margin:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;min-height:46px}
+#acts button{width:100%;min-height:46px;height:auto;padding:4px 6px;font:800 13px/1.15 Cinzel,serif;word-spacing:.22em}
 .copt .card.big{--cw:min(36vw,22dvh,150px)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -291,7 +296,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     <div id="hint"></div>
     <div id="hand"></div>
     <div id="bar"><div id="stat"></div><div id="played"></div>
-     <div id="acts"><button id="bStop" class="warm">So Mote<br>It Be!</button><button id="bDare" class="dare">Tempt<br>Fate…</button><button id="bPlay" class="go">Cast<br>pair</button><button id="bEnd" class="go">End<br>turn</button></div></div>
+     <div id="acts"><button id="bStop" class="warm">So mote it be!</button><button id="bDare" class="dare">Tempt fate…</button><button id="bPlay" class="go">Cast pair</button><button id="bEnd" class="go">End turn</button></div></div>
   </section>
 </div>
 
@@ -668,7 +673,7 @@ function render(){
  }
  flyFrom=null;seen=new Set(me.hand.map(c=>c.id));
   const act=mine&&G.phase==='act'&&!busy&&!sp,pl=playable(G.sel.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean));
- $('bPlay').innerHTML=pl==='trio'?'Bind<br>trio':'Cast<br>pair';
+ $('bPlay').innerHTML=pl==='trio'?'Bind trio':'Cast pair';
  $('bPlay').disabled=!(act&&pl);$('bPlay').hidden=!(act&&pl);
  $('bStop').disabled=!(act&&end&&!ev('nohaggle'));$('bStop').hidden=$('bStop').disabled;
  $('bDare').disabled=!(act&&end);$('bDare').hidden=$('bDare').disabled;
