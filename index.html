@@ -267,6 +267,7 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 #hand{--cw:clamp(84px,min(31vw,18dvh),140px);flex:none}
 #me,#bar{flex:none}
 #log{min-height:30px}
+.fw.nt{transition:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -648,7 +649,14 @@ function render(){
  if(mine&&G.phase==='act'&&selC.length)$('hint').innerHTML=selC.map(c=>`<b>${esc(nm(c))}</b> <em class="cl ${c.c}">${CN[c.c]||'No colour'}</em> · ${T[c.t].q}`).join('<br>');
  $('hint').classList.toggle('tip',mine&&G.phase==='act'&&selC.length>0);
  $('played').innerHTML=me.played.flat().map(mini).join('');
- const h=$('hand');h.innerHTML=me.hand.map(c=>`<div class="fw${G.sel.includes(c.id)?' sel':''}">${cardHTML(c,G.sel.includes(c.id)?'sel':'')}</div>`).join('');fan(h,me.hand);
+ const h=$('hand'),old=new Map([...h.children].map(w=>[w.dataset.id,w]));
+ const ws=me.hand.map(c=>{const sel=G.sel.includes(c.id),key=String(c.id),html=cardHTML(c,sel?'sel':'');let w=old.get(key);
+  if(!w){w=document.createElement('div');w.className='fw nt';w.dataset.id=key}
+  if(w._h!==html){w.innerHTML=html;w._h=html}
+  w.classList.toggle('sel',sel);old.delete(key);return w});
+ old.forEach(w=>w.remove());
+ ws.forEach((w,i)=>{if(h.children[i]!==w)h.insertBefore(w,h.children[i]||null)});
+ fan(h,me.hand);requestAnimationFrame(()=>ws.forEach(w=>w.classList.remove('nt')));
  if(!RM){let k=0;h.querySelectorAll('.card').forEach(el=>{const id=+el.dataset.id;if(seen.has(id))return;
   const r=el.getBoundingClientRect(),f=flyFrom;
   el.animate(f?[{transform:`translate(${f.left-r.left}px,${f.top-r.top}px) scale(${f.width/r.width})`,opacity:.7},{transform:'none',opacity:1}]
