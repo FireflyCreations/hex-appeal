@@ -394,6 +394,8 @@ function score(cs){let s=core(cs);if(cnt(cs,'paw'))for(const t in MAXS){const k=
 function val(cs){
  const n=t=>cnt(cs,t);let v=score(cs);
  ['fox','owl','frog'].forEach(t=>v+=(n(t)%2)*.45);
+ // A complete pair is worth its point plus the spell it can cast.
+ v+=(n('fox')>>1)*.5+(n('owl')>>1)*.8+(n('frog')>>1)*.5+Math.min(n('hawk'),n('mouse'))*.7;
  v+=Math.abs(n('hawk')-n('mouse')-n('ouija'))*.4+n('skey')*.4+n('paw')+cs.filter(c=>c.t==='coupon'&&!c.on).length*.8;
  if(n('acorn')===1&&!ev('rain'))v+=.6;if(n('mush')===1&&!ev('termites'))v+=.8;if(n('lamp')===1)v+=1.6;
  if(n('oak')&&!n('owl'))v+=.5;if(n('pond')&&!n('frog'))v+=.5;if(n('jar')&&!n('fly'))v+=.8;if(n('keeper')&&!n('lamp'))v+=.8;if(n('hosp')&&!n('fox'))v+=.5;
