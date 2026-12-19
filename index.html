@@ -260,6 +260,13 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 #upd-n{margin:12px 0 6px;font-weight:800}
 #upd small{color:var(--dim);display:block}
 #upd-go{margin-top:16px;width:100%}
+/* ===== fit one screen (installed app) ===== */
+#app{height:100dvh;min-height:0;overflow:hidden;padding-top:max(8px,env(safe-area-inset-top))}
+#table{min-height:0;flex:1 1 auto}
+#table .card.big,#table .slot,#table .deck{--cw:clamp(76px,min(27vw,15dvh),128px)}
+#hand{--cw:clamp(84px,min(31vw,18dvh),140px);flex:none}
+#me,#bar{flex:none}
+#log{min-height:30px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -631,7 +638,7 @@ function render(){
  const s=score(all(me)),cb=colorBonus(all(me));
  $('me').classList.toggle('on',mine&&G.phase!=='over');
  const selC=G.sel.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean);
- $('stat').innerHTML=`<div class="av" style="--p:${Math.min(100,me.total/G.target*100)}%"><div class="face">You</div></div><div><strong>${s} <small>pts tonight</small></strong><small>Aura ${cb}${cb?' '+topCol(all(me)):''} (Tempt Fate only)</small><small>Total ${me.total} / ${G.target} · Night ${G.round}</small></div>`;
+ $('stat').innerHTML=`<div class="av" style="--p:${Math.min(100,me.total/G.target*100)}%"><div class="face">You</div></div><div><strong>${s} <small>pts tonight</small></strong><small>Fate aura ${cb}${cb?' '+topCol(all(me)):''} · ${me.total}/${G.target} total</small></div>`;
  const end=s>=need()&&!G.dare&&!sp;
  $('hint').textContent=G.phase==='over'?'Round over.':!mine?(G.dare&&G.dare.caller===0?'Your cards are sealed. Waiting…':`${cur().name} is brewing…`)
   :sp&&G.phase==='draw'?'The evil eye is on you! Tap the pantry: you can only take its top card this turn.'
