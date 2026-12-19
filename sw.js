@@ -1,7 +1,7 @@
 // Coven offline cache.
 // IMPORTANT: change VERSION every time any app file changes. That is what tells
 // installed apps an update exists and shows them the update screen.
-const VERSION = 'hexappeal-15';
+const VERSION = 'hexappeal-16';
 const FILES = [
   './',
   'index.html',
