@@ -268,6 +268,8 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 #me,#bar{flex:none}
 #log{min-height:30px}
 .fw.nt{transition:none}
+.elog{margin-top:10px;text-align:left}.elog summary{cursor:pointer;font:800 13px Cinzel,serif;color:var(--acc)}
+.elines{width:100%;display:block;resize:none;font-family:inherit;max-height:min(30dvh,220px);overflow:auto;margin-top:6px;padding:8px 10px;background:#00000040;border:1px solid #ffffff1a;border-radius:10px;font-size:12px;line-height:1.35;color:var(--dim)}.elines p{margin:0 0 4px}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #app{position:fixed;top:0;bottom:0;left:0;right:0;height:auto;margin:0 auto}
 .inspect .card{--cw:min(56vw,30dvh,220px)!important}
@@ -530,10 +532,17 @@ function endRound(info){
 async function showEnd(){
  const s=G.summary;let body='';
  if(s)body=`<div class="receipt"><div class="rc">✦ HEX APPEAL ✦<br>NIGHT ${G.round} · THE BREW</div>${G.event?`<p>Event: ${EV[G.event].name}</p>`:''}<p>${s.head}</p>${s.rows.map(r=>`<div class="rl"><b>${r.name.toUpperCase()}</b><b>${r.total} total</b></div><div class="rh">${r.hand.map(mini).join('')||'(empty-handed)'}</div><div class="rl"><span>Points</span><span>${r.cards}</span></div><div class="rl"><span>Aura bonus</span><span>${r.color}</span></div><div class="rl tot"><span>TONIGHT</span><span>+${r.gain}</span></div>`).join('')}<div class="rc">First to ${G.target} wins.<br>NO REFUNDS · NO RETURNS · IT KEEPS GROWING</div></div>`;
- if(G.done){
-  await ask(G.done.startsWith('You')?'SO MOTE IT BE. You win':'Lights out',body+`<p><b>${G.done}</b></p><p>The candles gutter out. Somewhere a cat yowls.</p>`,[{html:'Play again',val:1}]);
-  $('setup').hidden=false}
- else{await ask('The Brew',body,[{html:'Next night',val:1}]);newRound()}}
+ const st=G.log.map(l=>l.startsWith('— Night ')).lastIndexOf(true),lines=G.done?G.log:G.log.slice(Math.max(0,st));
+ const logBox=(m,ta)=>`${m}<details class="elog" open><summary>${G.done?'Game log':'Tonight’s log'}</summary>${ta?`<textarea id="elogtxt" class="elines" readonly rows="8" aria-label="Game log">${esc(G.log.join('\n'))}</textarea>`:`<div class="elines">${lines.map(l=>`<p>${esc(l)}</p>`).join('')}</div>`}</details>`;
+ let msg='',ta=false;
+ const copy=async()=>{try{await navigator.clipboard.writeText(G.log.join('\n'));ta=false;return '<p class="meta">Game log copied to your clipboard ✓</p>'}catch(e){ta=true;return '<p class="meta">Couldn’t reach the clipboard. The whole log is selected below: copy it from there.</p>'}};
+ for(;;){
+  const pr=G.done?ask(G.done.startsWith('You')?'SO MOTE IT BE. You win':'Lights out',body+`<p><b>${G.done}</b></p><p>The candles gutter out. Somewhere a cat yowls.</p>`+logBox(msg,ta),[{html:'Play again',val:1},{html:'Copy log',val:2,cls:'opt ghost2'}])
+   :ask('The Brew',body+logBox(msg,ta),[{html:'Next night',val:1},{html:'Copy log',val:2,cls:'opt ghost2'}]);
+  if(ta){const t=$('elogtxt');t.focus();t.select();t.closest('.elog').scrollIntoView({block:'nearest'})}
+  const r=await pr;
+  if(r!==2)break;msg=await copy()}
+ if(G.done)$('setup').hidden=false;else newRound()}
 
 /* ---------- AI ---------- */
 // What a rival can see of another player: cast cards plus a rough value per hidden card.
