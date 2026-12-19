@@ -18,7 +18,7 @@
 <meta name="apple-mobile-web-app-title" content="Hex Appeal">
 <style>
 :root{color-scheme:dark;--bg2:#24122c;--ink:#fff3e0;--dim:#e6c9cc;--moon:#f3dca0;--acc:#e9c46a;
---purple:#a46bff;--yellow:#e9c46a;--green:#2fcf8e;--blue:#5b7cff;--pink:#e2334f;--orange:#c9ced8;--white:#f3e6cf;--cw:clamp(76px,23vw,116px)}
+--purple:#a46bff;--yellow:#e9c46a;--green:#2fcf8e;--blue:#5b7cff;--pink:#e2334f;--orange:#c9ced8;--rust:#e07a3c;--moss:#a9b84a;--teal:#38c6dc;--rose:#f28cb8;--white:#f3e6cf;--cw:clamp(76px,23vw,116px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:radial-gradient(circle at 85% 0,#7a1f3a44,transparent 45%),linear-gradient(180deg,#0c0611,#1c0d24 60%,#120818) fixed;color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow-x:clip;
@@ -268,6 +268,7 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 #me,#bar{flex:none}
 #log{min-height:30px}
 .fw.nt{transition:none}
+.rust{--c:var(--rust);--m:#8a3f1a}.moss{--c:var(--moss);--m:#5d6a1f}.teal{--c:var(--teal);--m:#125f74}.rose{--c:var(--rose);--m:#9a3f68}
 .elog{margin-top:10px;text-align:left}.elog summary{cursor:pointer;font:800 13px Cinzel,serif;color:var(--acc)}
 .elines{width:100%;display:block;resize:none;font-family:inherit;max-height:min(30dvh,220px);overflow:auto;margin-top:6px;padding:8px 10px;background:#00000040;border:1px solid #ffffff1a;border-radius:10px;font-size:12px;line-height:1.35;color:var(--dim)}.elines p{margin:0 0 4px}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -342,7 +343,7 @@ const T={
  paw:{n:1,x:1,name:'Mandrake',tag:'Wild',kind:'wild',q:'Fills one gap in a set you started',d:'Counts as one more ingredient in a set you already started (nightshade, feathers, moonstones or dragon’s blood). It doesn’t count for boost cards. Don’t let it scream.'}
 };
 const BR=['Ravenna','Sybil','Hester','Margaux'];
-const CN={purple:'Violet',yellow:'Gold',green:'Emerald',blue:'Midnight',pink:'Crimson',orange:'Silver'};
+const CN={purple:'Violet',yellow:'Gold',green:'Emerald',blue:'Midnight',pink:'Crimson',orange:'Silver',rust:'Rust',moss:'Moss',teal:'Teal',rose:'Rose'};
 const nm=c=>c.t==='spirit'?BR[c.v||0]:T[c.t].name;
 const EV={
  rain:{name:'Nightshade Bloom',d:'Every Nightshade scores a flat 2.'},
@@ -358,7 +359,7 @@ const EV={
  match:{name:'Conjunction',d:'If both ash piles show the same aura colour when you end your turn, take one of them.'}
 };
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ORDER=Object.keys(T),COL=['purple','yellow','green','blue','pink','orange'],MAXS={acorn:6,mush:5,fly:3,lamp:2};
+const ORDER=Object.keys(T),COL=['purple','blue','yellow','green','pink','orange','rust','moss','teal','rose'],MAXS={acorn:6,mush:5,fly:3,lamp:2};
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
@@ -367,7 +368,10 @@ let G=null,busy=false;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ev=t=>!!(G&&G.event===t);
 const need=()=>ev('early')?10:7;
-const makeDeck=()=>{const d=[];let id=0;ORDER.forEach((t,k)=>{if(T[t].x&&!G.opts.x)return;for(let i=0;i<T[t].n;i++)d.push({id:id++,t,v:i,c:t==='spirit'||t==='paw'?'white':COL[(i+k*2)%6]})});return shuffle(d)};
+// Aura colours are uneven, like the original: common colours make most groups, rare ones are scattered.
+const FREQ=[7,7,7,6,6,6,5,4,3,3],POOL=COL.flatMap((c,i)=>Array(FREQ[i]).fill(c));
+const XCOL={coupon:['purple','yellow','pink'],ouija:['blue','green'],skey:['orange'],hosp:['rust']};
+const makeDeck=()=>{const d=[];let id=0,j=0;ORDER.forEach(t=>{if(T[t].x&&!G.opts.x)return;for(let i=0;i<T[t].n;i++){const c=t==='spirit'||t==='paw'?'white':T[t].x?XCOL[t][i]:POOL[(j++*7)%POOL.length];d.push({id:id++,t,v:i,c})}});return shuffle(d)};
 const cnt=(cs,t)=>cs.filter(c=>c.t===t).length;
 const all=p=>p.hand.concat(p.played.flat());
 const cur=()=>G.players[G.cur];
