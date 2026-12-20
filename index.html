@@ -264,10 +264,14 @@ body{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/
 /* ===== fit one screen (installed app) ===== */
 #app{height:100dvh;min-height:0;overflow:hidden;padding-top:max(8px,env(safe-area-inset-top))}
 #table{min-height:0;flex:1 1 auto}
-#table .card.big,#table .slot,#table .deck{--cw:clamp(76px,min(27vw,15dvh),128px)}
+#table .card.big,#table .slot,#table .deck{--cw:clamp(70px,min(27vw,13.5dvh),128px)}
 #hand{--cw:clamp(84px,min(31vw,18dvh),140px);flex:none}
 #me,#bar{flex:none}
-#log{min-height:30px}
+#log{min-height:0;display:block;flex:none;height:clamp(50px,9dvh,108px);overflow-y:auto;margin:2px 10px;padding:4px 12px;background:#0c0611cc;border:1px solid #e9c46a55;border-radius:14px;text-align:left;scrollbar-width:none}
+#log::-webkit-scrollbar{display:none}
+#logwrap{position:relative;flex:none;margin-top:6px}#logwrap .evchip{position:absolute;bottom:-9px;right:22px;min-height:0;padding:2px 9px 2px 6px;font-size:10px;background:#1a0d22;z-index:2}#logwrap .evchip .m{width:10px;height:10px}
+#log p{background:none;border:0;border-radius:0;padding:1px 0;margin:0;font-size:12.5px;line-height:1.35;font-weight:500;color:var(--dim)}
+#log p.you{color:#e9c46acc}#log p:last-child{color:var(--ink);font-weight:700}
 .fw.nt{transition:none}
 .rust{--c:var(--rust);--m:#8a3f1a}.moss{--c:var(--moss);--m:#5d6a1f}.teal{--c:var(--teal);--m:#125f74}.rose{--c:var(--rose);--m:#9a3f68}
 .elog{margin-top:10px;text-align:left}.elog summary{cursor:pointer;font:800 13px Cinzel,serif;color:var(--acc)}
@@ -295,7 +299,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     <button class="stack" id="p0" aria-label="Ash pile 1"></button>
     <button class="stack" id="p1" aria-label="Ash pile 2"></button>
   </section>
-  <button id="evchip" class="evchip" hidden></button><div id="log" aria-live="polite"></div>
+  <div id="logwrap"><div id="log" aria-live="polite"></div><button id="evchip" class="evchip" hidden></button></div>
   <section id="me">
     <div id="hint"></div>
     <div id="hand"></div>
@@ -450,7 +454,7 @@ function newRound(){
  G.round++;G.deck=makeDeck();G.piles=[[G.deck.pop()],[G.deck.pop()]];
  G.players.forEach(p=>{p.hand=[];p.played=[]});
  Object.assign(G,{cur:G.starter,dare:null,spook:null,extra:0,again:false,phase:'draw',sel:[],summary:null,pending:null,event:null});
- log(`— Night ${G.round} — ${cur().ai?cur().name+' starts':'You start'}.`);
+ G.mark=G.log.length;log(`— Night ${G.round} — ${cur().ai?cur().name+' starts':'You start'}.`);
  if(G.opts.e){if(!G.evDeck.length)G.evDeck=shuffle(Object.keys(EV));G.event=G.evDeck.pop();log(`Tonight’s Omen: ${EV[G.event].name}. ${EV[G.event].d}`)}
  startTurn()}
 function startTurn(){
@@ -463,7 +467,7 @@ function startTurn(){
  if(cur().ai)aiTurn()}
 function nextTurn(){
  if(G.extra>0){G.extra--;G.again=true;log(`${cur().ai?cur().name+' takes':'You take'} another turn.`)}
- else G.cur=(G.cur+1)%G.players.length;
+ else{if(G.cur===0)G.mark=G.log.length;G.cur=(G.cur+1)%G.players.length}
  startTurn()}
 async function endTurn(){if(await conj())return;nextTurn()}
 async function conj(){
@@ -718,7 +722,9 @@ function render(){
  [0,1].forEach(i=>{const pl=G.piles[i],b=$('p'+i);
   const tid=pl.length?pl.at(-1).id:null;b.innerHTML=(pl.length?cardHTML(pl.at(-1),'big'+(tid!==pileTop[i]&&!RM?' flip':'')):'<div class="slot">empty</div>')+`<small>Ash pile ${i+1} · ${pl.length}</small>`;pileTop[i]=tid;
   b.classList.toggle('glow',canDraw&&!sp&&pl.length>0)});
- {const L=G.log.at(-1)||'';if(L!==lastLog){lastLog=L;$('log').innerHTML=L?`<p>${esc(L)}</p>`:''}}
+ {// Everything since your last turn ended: the rivals' moves, then your own. Newest at the bottom.
+  const from=Math.max(G.mark||0,G.log.length-40),key=from+':'+G.log.length;
+  if(key!==lastLog){lastLog=key;const el=$('log');el.innerHTML=G.log.slice(from).map(l=>`<p${l.startsWith('You')?' class="you"':''}>${esc(l)}</p>`).join('');el.scrollTop=el.scrollHeight}}
  const s=score(all(me)),cb=colorBonus(all(me));
  $('me').classList.toggle('on',mine&&G.phase!=='over');
  const selC=G.sel.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean);
