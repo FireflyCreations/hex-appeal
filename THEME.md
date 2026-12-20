@@ -41,8 +41,8 @@ The Four Sisters:
 Aura colours (10, uneven like the original): Violet, Midnight and Gold (7 cards each); Emerald, Crimson and Silver (6); Rust (5); Moss (4); Teal and Rose (3). The Sisters and the Mandrake have no aura. Extras: Witch’s Knots are Violet, Gold and Crimson; Evil Eyes are Midnight and Emerald; the Crystal Ball is Silver; the Black Candle is Rust.
 
 ## Ending a round (7+ points)
-- **SO MOTE IT BE!**: everyone scores.
-- **Tempt Fate…**: your cards are sealed and everyone else gets one last turn. If nobody beats you, you score cards plus aura and they score only aura. If someone beats you, it flips.
+- **Pour the Brew**: everyone scores.
+- **Dare the Coven**: your cards are sealed and everyone else gets one last turn. If nobody beats you, you score cards plus aura and they score only aura. If someone beats you, it flips.
 - If the pantry runs out first, the brew spoils and nobody scores.
 
 ## Extra ingredients (optional)

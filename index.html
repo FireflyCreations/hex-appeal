@@ -300,7 +300,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     <div id="hint"></div>
     <div id="hand"></div>
     <div id="bar"><div id="stat"></div><div id="played"></div>
-     <div id="acts"><button id="bStop" class="warm">So mote it be!</button><button id="bDare" class="dare">Tempt fate…</button><button id="bPlay" class="go">Cast pair</button><button id="bEnd" class="go">End turn</button></div></div>
+     <div id="acts"><button id="bStop" class="warm">Pour the Brew</button><button id="bDare" class="dare">Dare the Coven</button><button id="bPlay" class="go">Cast pair</button><button id="bEnd" class="go">End turn</button></div></div>
   </section>
 </div>
 
@@ -360,7 +360,7 @@ const EV={
  blackout:{name:'Eclipse',d:'The Sisters score nothing (all 4 still wins).'},
  seance:{name:'Blood Moon',d:'Gather 3 Sisters and THE COVEN RISES: instant win.'},
  early:{name:'Friday the 13th',d:'You need 10+ points to end the round.'},
- nohaggle:{name:'Mercury Retrograde',d:'Nobody can say SO MOTE IT BE. Only Tempt Fate ends the round.'},
+ nohaggle:{name:'Mercury Retrograde',d:'Nobody can Pour the Brew. Only Dare the Coven ends the round.'},
  estate:{name:'Full Moon',d:'From the pantry, draw 3 and keep 1. The others go one on each ash pile.'},
  rewind:{name:'Second Sight',d:'Tarot Card pairs draw 2 cards instead of 1.'},
  twofer:{name:'Witch Hunt',d:'Silver Needle + Poppet steals 2 random cards.'},
@@ -457,7 +457,7 @@ function startTurn(){
  if(G.spook&&G.spook.by===G.cur&&!G.again){G.spook=null;log('The evil eye blinks.')}
  G.again=false;
  if(G.dare&&G.cur===G.dare.caller)return endRound({type:'dare',caller:G.cur});
- if(G.dare&&!G.deck.length){log('The pantry is empty, so the last turns are over. Fate decides.');return endRound({type:'dare',caller:G.dare.caller})}
+ if(G.dare&&!G.deck.length){log('The pantry is empty, so the last turns are over. The dare is decided.');return endRound({type:'dare',caller:G.dare.caller})}
  if(!G.deck.length){log('The pantry ran dry. The brew spoils. Nobody scores.');return endRound(null)}
  G.phase='draw';G.sel=[];render();
  if(cur().ai)aiTurn()}
@@ -518,12 +518,12 @@ async function playPair(p,cards,choose){
  sortHand(p.hand)}
 const stealTargets=p=>G.players.filter((o,i)=>o!==p&&o.hand.length&&!(G.dare&&G.dare.caller===i));
 
-function callStop(){G.extra=0;quip(cur(),'stop');log(`${cur().ai?cur().name+' says':'You say'} “SO MOTE IT BE!”`);endRound({type:'stop',caller:G.cur})}
+function callStop(){G.extra=0;quip(cur(),'stop');log(`${cur().ai?cur().name+' pours':'You pour'} the brew!`);endRound({type:'stop',caller:G.cur})}
 async function callDare(){
  G.extra=0;
  if(await conj())return;
  quip(cur(),'dare');G.dare={caller:G.cur};
- log(`${cur().ai?cur().name+' tempts':'You tempt'} FATE! Those cards are sealed. Everyone else gets one last turn.`);
+ log(`${cur().ai?cur().name+' dares':'You dare'} the coven! Those cards are sealed. Everyone else gets one last turn to beat them.`);
  G.cur=(G.cur+1)%G.players.length;startTurn()}
 
 function endRound(info){
@@ -531,11 +531,11 @@ function endRound(info){
  const rows=G.players.map((p,i)=>({p,i,cards:score(all(p)),color:colorBonus(all(p)),gain:0}));
  let head;
  if(!info)head='The pantry ran dry before anyone finished. The brew spoils. Nobody scores.';
- else if(info.type==='stop'){rows.forEach(r=>r.gain=r.cards);head=`${who(rows[info.caller].p)} said SO MOTE IT BE! Everyone scores their brew.`}
+ else if(info.type==='stop'){rows.forEach(r=>r.gain=r.cards);head=`${who(rows[info.caller].p)} poured the brew! Everyone scores their brew.`}
  else{
   const c=rows[info.caller],nm=who(c.p),beat=rows.some(r=>r!==c&&r.cards>c.cards);
-  if(!beat){c.gain=c.cards+c.color;rows.forEach(r=>{if(r!==c)r.gain=r.color});head=`${nm} tempted fate and fate blinked: full points plus aura bonus. Everyone else gets only their aura bonus.`}
-  else{c.gain=c.color;rows.forEach(r=>{if(r!==c)r.gain=r.cards});head=`${nm} tempted fate and fate bit back: aura bonus only. Everyone else scores their brews.`}}
+  if(!beat){c.gain=c.cards+c.color;rows.forEach(r=>{if(r!==c)r.gain=r.color});head=`${nm} dared the coven and nobody beat the brew: full points plus aura bonus. Everyone else gets only their aura bonus.`}
+  else{c.gain=c.color;rows.forEach(r=>{if(r!==c)r.gain=r.cards});head=`${nm} dared the coven and got beaten: aura bonus only. Everyone else scores their brews.`}}
  G.players.forEach(p=>{if(p.ai){const M=mood(p);M.nerve*=.5}});
  if(info&&info.type==='dare'){const c=rows[info.caller].p;if(c.ai){const M=mood(c),won=!rows.some(r=>r.p!==c&&r.cards>rows[info.caller].cards);M.nerve=Math.max(-.7,Math.min(.5,M.nerve+(won?.3:-.5)));setTimeout(()=>quip(c,won?'bold':'burned'),0)}}
  rows.forEach(r=>r.p.total+=r.gain);
@@ -556,7 +556,7 @@ async function showEnd(){
  let msg='',ta=false;
  const copy=async()=>{try{await navigator.clipboard.writeText(G.log.join('\n'));ta=false;return '<p class="meta">Game log copied to your clipboard ✓</p>'}catch(e){ta=true;return '<p class="meta">Couldn’t reach the clipboard. The whole log is selected below: copy it from there.</p>'}};
  for(;;){
-  const pr=G.done?ask(G.done.startsWith('You')?'SO MOTE IT BE. You win':'Lights out',body+`<p><b>${G.done}</b></p><p>The candles gutter out. Somewhere a cat yowls.</p>`+logBox(msg,ta),[{html:'Play again',val:1},{html:'Copy log',val:2,cls:'opt ghost2'}])
+  const pr=G.done?ask(G.done.startsWith('You')?'The coven bows. You win':'Lights out',body+`<p><b>${G.done}</b></p><p>The candles gutter out. Somewhere a cat yowls.</p>`+logBox(msg,ta),[{html:'Play again',val:1},{html:'Copy log',val:2,cls:'opt ghost2'}])
    :ask('The Brew',body+logBox(msg,ta),[{html:'Next night',val:1},{html:'Copy log',val:2,cls:'opt ghost2'}]);
   if(ta){const t=$('elogtxt');t.focus();t.select();t.closest('.elog').scrollIntoView({block:'nearest'})}
   const r=await pr;
@@ -579,7 +579,7 @@ const PERS={
   burned:['Hm. Fate cheats. So will I.'],bold:['Told you. I always know.'],
   behind:['Laugh now. I’m keeping a list.'],grudge:['You took from me. I take back. With interest.']}},
  Mags:{set:-.1,curse:.45,pile:.5,risk:.5,q:{
-  stop:['Kettle’s boiling. Done!','Oh, I can’t wait. So mote it be!'],
+  stop:['Kettle’s boiling. Done!','Oh, I can’t wait. Pour it!'],
   dare:['Ooh, let’s make it interesting.','What’s the worst that could happen?'],
   steal:['Finders keepers, sweetheart.','Ooh, shiny. Thanks, love.'],
   burned:['Ow. Okay. Maybe slower next time.'],bold:['Ha! Again! Again!'],
@@ -613,7 +613,7 @@ function aiEnd(p,s,cb,r){
  const R=G.players.filter(o=>o!==p),E=R.map(est),mx=Math.max(...E),hmax=Math.max(...R.map(o=>o.hand.length)),dk=G.deck.length;
  const mine=p.total+s,lead=Math.max(...R.map(o=>o.total));
  const P=per(p),margin=1.8+.6*R.length+.15*hmax-P.risk*.8;
- // Ending the round when a rival is about to cross the line hands her the game, whether I tempt fate (she still gets her aura) or not.
+ // Ending the round when a rival is about to cross the line hands her the game, whether I dare the coven (she still gets her aura) or not.
  if(mine<G.target&&dk>3&&R.some((o,k)=>o.total+Math.min(E[k],4)+1>=G.target&&o.total>mine))return null;
  if(s-mx>=margin)return 'dare';
  if(ev('nohaggle'))return s-mx>=0&&(dk<8||r<.35)?'dare':null;
@@ -673,7 +673,7 @@ async function humanDeck(){
  if(d.length<2)keepCard(d[0]);
  else{
   const me=cur(),b0=score(all(me));
-  const keep=await ask('Keep one',(d.length>2?'The other two go one on each ash pile.':'The other goes on an ash pile.')+' Tap the card you want.'+(new Set(d.map(c=>c.t)).size<d.length?'<br><small class="meta">Same card, different colour: either one pairs the same way. Colour matters for the Sisters and the Tempt Fate aura bonus.</small>':'')+(me.hand.length?`<div class="kh"><small>Your hand</small><div class="minis">${me.hand.map(mini).join('')}</div></div>`:''),d.map((c,k)=>{const g=score(all(me).concat(c))-b0;return {html:cardHTML(c,'pop')+`<span class="q"><em class="cl ${c.c}">${CN[c.c]||'No colour'}</em> <b class="dg">${g>0?'+'+g:g} pts</b><br>${T[c.t].q}</span>`,val:c,cls:'copt kopt'}}));
+  const keep=await ask('Keep one',(d.length>2?'The other two go one on each ash pile.':'The other goes on an ash pile.')+' Tap the card you want.'+(new Set(d.map(c=>c.t)).size<d.length?'<br><small class="meta">Same card, different colour: either one pairs the same way. Colour matters for the Sisters and the Dare the Coven aura bonus.</small>':'')+(me.hand.length?`<div class="kh"><small>Your hand</small><div class="minis">${me.hand.map(mini).join('')}</div></div>`:''),d.map((c,k)=>{const g=score(all(me).concat(c))-b0;return {html:cardHTML(c,'pop')+`<span class="q"><em class="cl ${c.c}">${CN[c.c]||'No colour'}</em> <b class="dg">${g>0?'+'+g:g} pts</b><br>${T[c.t].q}</span>`,val:c,cls:'copt kopt'}}));
   flyFrom=$('deckBtn').getBoundingClientRect();
   const toss=d.filter(c=>c!==keep);
   const piles=toss.length===2?[0,1]:[!G.piles[0].length?0:!G.piles[1].length?1:await ask(`Put back the ${nm(toss[0])}`,'Which ash pile?',[0,1].map(tableOpt))];
@@ -710,7 +710,7 @@ function render(){
   return `<div class="rv ${on?'on':''}"><div class="av" style="--p:${Math.min(100,p.total/G.target*100)}%"><div class="face">${p.name[0]}</div><em>${p.hand.length}</em></div>
   <div class="nm">${p.name.split(' ')[0]}</div><div class="sc">${p.total} total</div>
   ${G.spook&&G.spook.by===i?'<span class="badge">Evil eye</span>':''}
-  ${caller?`<span class="badge">Fate · ${score(all(p))}</span><div class="minis">${p.hand.map(mini).join('')}</div>`:''}
+  ${caller?`<span class="badge">Dare · ${score(all(p))}</span><div class="minis">${p.hand.map(mini).join('')}</div>`:''}
   <div class="minis">${p.played.flat().map(mini).join('')}</div></div>`}).join('');
  $('deckN').textContent=G.deck.length;
  const canDraw=mine&&G.phase==='draw'&&!busy;
@@ -722,13 +722,13 @@ function render(){
  const s=score(all(me)),cb=colorBonus(all(me));
  $('me').classList.toggle('on',mine&&G.phase!=='over');
  const selC=G.sel.map(id=>me.hand.find(c=>c.id===id)).filter(Boolean);
- $('stat').innerHTML=`<div class="av" style="--p:${Math.min(100,me.total/G.target*100)}%"><div class="face">You</div></div><div><strong>${s} <small>pts tonight</small></strong><small>Fate aura ${cb}${cb?' '+topCol(all(me)):''} · ${me.total}/${G.target} total</small></div>`;
+ $('stat').innerHTML=`<div class="av" style="--p:${Math.min(100,me.total/G.target*100)}%"><div class="face">You</div></div><div><strong>${s} <small>pts tonight</small></strong><small>Aura ${cb}${cb?' '+topCol(all(me)):''} · ${me.total}/${G.target} total</small></div>`;
  const end=s>=need()&&!G.dare&&!sp;
  $('hint').textContent=G.phase==='over'?'Round over.':!mine?(G.dare&&G.dare.caller===0?'Your cards are sealed. Waiting…':`${cur().name} is brewing…`)
   :sp&&G.phase==='draw'?'The evil eye is on you! Tap the pantry: you can only take its top card this turn.'
   :sp?'The evil eye is on you! No spells or ending the round. Tap End turn.'
   :G.phase==='draw'?`${G.dare?'Last turn! ':''}Forage: tap the pantry for ${ev('estate')?'three':'two'} cards, or tap an ash pile to see its top card and take it.`
-  :`Tap two cards to cast a pair${G.opts.x?' (add a Witch’s Knot for a trio)':''}${end?`, or end the round`:''}${G.dare?'. Beat her fate!':'.'}`;
+  :`Tap two cards to cast a pair${G.opts.x?' (add a Witch’s Knot for a trio)':''}${end?`, or end the round`:''}${G.dare?'. Beat her brew!':'.'}`;
  if(mine&&G.phase==='act'&&selC.length)$('hint').innerHTML=selC.map(c=>`<b>${esc(nm(c))}</b> <em class="cl ${c.c}">${CN[c.c]||'No colour'}</em> · ${T[c.t].q}`).join('<br>');
  $('hint').classList.toggle('tip',mine&&G.phase==='act'&&selC.length>0);
  $('played').innerHTML=me.played.flat().map(mini).join('');
@@ -766,8 +766,8 @@ async function tutorial(){
   ['1 · Forage',`<p>Every turn starts here. Tap the <b>pantry</b> to draw two cards, keep one and put the other on an ash pile, <b>or</b> take the top card of an ash pile.</p><div class="demo"><div class="deck" style="width:var(--cw)">42</div>${ex('mush','green')}${ex('frog','pink')}</div>`],
   ['2 · Cast spells',`<p>Tap two matching cards, then <b>Cast pair</b> to use their power. Cast pairs can’t be stolen and still score 1 pt each. Pairs left in your hand score too.</p><div class="demo">${ex('fox','blue')}${ex('fox','pink')}<span>summon a card from the ashes</span></div><div class="demo">${ex('hawk','yellow')}${ex('mouse','green')}<span>curse a rival’s card into your hand</span></div>`],
   ['3 · Gather ingredients',`<p>Nightshade, raven feathers, moonstones and dragon’s blood are worth more the more you gather. Boost cards multiply them.</p><div class="demo">${ex('fly','blue')}${ex('fly','pink')}${ex('jar','orange')}<span>3 + 4 = 7 pts</span></div>`],
-  ['4 · Auras and the Sisters',`<p>Every card has an aura colour. Your biggest colour group is your <b>aura bonus</b>, but it only scores when someone Tempts Fate. Each of the Four Sisters scores a colour group (the Sisters themselves have no aura), and gathering all four means THE COVEN RISES: you win on the spot.</p><div class="demo">${ex('spirit','',0)}${ex('spirit','',1)}${ex('spirit','',2)}${ex('spirit','',3)}</div>`],
-  ['5 · End the round',`<p>Once your brew is worth 7+ points you may end the round:</p><ul><li><b>SO MOTE IT BE!</b> Everyone scores their cards.</li><li><b>Tempt Fate…</b> Your cards are sealed and safe; rivals get one last turn. If nobody beats you, you score points + aura and they only score aura. If someone does, it flips.</li></ul><p>If the pantry runs out first, the brew spoils and nobody scores.</p>`],
+  ['4 · Auras and the Sisters',`<p>Every card has an aura colour. Your biggest colour group is your <b>aura bonus</b>, but it only scores when someone dares the coven. Each of the Four Sisters scores a colour group (the Sisters themselves have no aura), and gathering all four means THE COVEN RISES: you win on the spot.</p><div class="demo">${ex('spirit','',0)}${ex('spirit','',1)}${ex('spirit','',2)}${ex('spirit','',3)}</div>`],
+  ['5 · End the round',`<p>Once your brew is worth 7+ points you may end the round:</p><ul><li><b>Pour the Brew</b> Everyone scores their cards.</li><li><b>Dare the Coven</b> Your cards are sealed and safe; rivals get one last turn. If nobody beats you, you score points + aura and they only score aura. If someone does, it flips.</li></ul><p>If the pantry runs out first, the brew spoils and nobody scores.</p>`],
   ['Optional extras',`<p>Switch these on before a game. <b>Extra ingredients</b> add 8 cards:</p><div class="demo">${ex('coupon','pink')}${ex('ouija','blue')}${ex('skey','yellow')}${ex('hosp','green')}${ex('paw')}</div><p><b>Omens</b> flip one rule twist each night, shown in the banner at the top.</p>`],
   ['You’re ready',`<p><b>Press and hold any card</b> to see it up close with its rules. During your turn, tapping a card in your hand selects it for a pair. Tap <b>☰</b> any time for help, the game log or a new game.</p>`]];
  for(let i=0;i<S.length&&i>=0;){
@@ -780,15 +780,15 @@ function sheetHTML(){
  return `<div class="rules">${e?`<p class="evp"><b>Tonight: ${EV[e].name}.</b> ${EV[e].d}</p>`:''}
  <h3>Each turn</h3><ol><li><b>Forage:</b> draw 2 from the pantry, keep 1, put 1 on an ash pile, or take an ash pile’s top card.</li><li><b>Spells</b> (optional): cast pairs for powers.</li><li><b>End the round</b> (optional) with a brew of ${G?need():7}+.</li></ol>
  <h3>Cards</h3><div class="ref">${ts.map(t=>`<span class="e">${art(t)}</span><span><b>${T[t].name}</b> · ${T[t].q}</span>`).join('')}</div>
- <h3>Scoring</h3><ul><li>Every pair: 1 pt, cast or in hand.</li><li>Aura bonus (only when someone Tempts Fate): cards in your biggest colour group.</li><li><b>SO MOTE IT BE!</b> Everyone scores their brew.</li><li><b>Tempt Fate:</b> win = brew + aura (rivals: aura only). Lose = aura only (rivals: full brew). Ties go to the witch who tempted fate.</li></ul></div>`}
+ <h3>Scoring</h3><ul><li>Every pair: 1 pt, cast or in hand.</li><li>Aura bonus (only when someone dares the coven): cards in your biggest colour group.</li><li><b>Pour the Brew</b> Everyone scores their brew.</li><li><b>Dare the Coven:</b> win = brew + aura (rivals: aura only). Lose = aura only (rivals: full brew). Ties go to the witch who made the dare.</li></ul></div>`}
 function rulesHTML(){
  return `<div class="rules"><p>You and 1–3 rival witches brew against each other at the monthly coven meeting. Everyone starts empty-handed.</p>
  <h3>Your turn</h3><ul><li><b>Forage:</b> take the top two cards from the pantry, keep one and put the other face up on an ash pile (an empty pile must be filled first), <i>or</i> take the top card of either ash pile.</li>
  <li><b>Cast spells</b> (optional): lay pairs in front of you for their power. Cast pairs can’t be stolen and still score.</li>
- <li><b>End the round</b> (optional, with a brew of 7+): say <b>SO MOTE IT BE!</b> or <b>Tempt Fate…</b></li></ul>
- <h3>Ending a round</h3><ul><li><b>SO MOTE IT BE!</b> Everyone scores their brew right away.</li>
- <li><b>Tempt Fate:</b> your cards are sealed, revealed and safe from curses; everyone else gets one last turn. If nobody beats your brew (ties go to you), you score brew + aura bonus and they score only their aura bonus. If someone beats you, you score only your aura bonus and they score their brews.</li>
- <li><b>Aura bonus:</b> 1 pt per card of your most common aura colour. It only counts when someone Tempts Fate. The Sisters and the Mandrake have no aura.</li><li>If the pantry empties before anyone ends the round, the brew spoils and nobody scores. If it empties during the last turns after Tempt Fate, those turns end and fate is decided.</li><li>Whoever draws the last card can still finish their turn and end the round.</li></ul>
+ <li><b>End the round</b> (optional, with a brew of 7+): say <b>Pour the Brew</b> or <b>Dare the Coven</b></li></ul>
+ <h3>Ending a round</h3><ul><li><b>Pour the Brew</b> Everyone scores their brew right away.</li>
+ <li><b>Dare the Coven:</b> your cards are sealed, revealed and safe from curses; everyone else gets one last turn. If nobody beats your brew (ties go to you), you score brew + aura bonus and they score only their aura bonus. If someone beats you, you score only your aura bonus and they score their brews.</li>
+ <li><b>Aura bonus:</b> 1 pt per card of your most common aura colour. It only counts when someone dares the coven. The Sisters and the Mandrake have no aura.</li><li>If the pantry empties before anyone ends the round, the brew spoils and nobody scores. If it empties during the last turns after a dare, those turns end and the dare is decided.</li><li>Whoever draws the last card can still finish their turn and end the round.</li></ul>
  <h3>Winning</h3><p>First to 40 / 35 / 30 points (2 / 3 / 4 players) after a round wins. If several witches pass the target with the same top score, they share the win. Gathering all Four Sisters means THE COVEN RISES: instant win.</p><p>The next round starts with the player after whoever ended the round (after a spoiled brew, the next player in turn).</p>
  <h3>Cards</h3><div class="ref">${ORDER.map(t=>`<span class="e">${art(t)}</span><span><b>${T[t].name}</b> ×${T[t].n}${T[t].x?' <i>(extra)</i>':''}${T[t].kind==='duo'?' · 1 pt per pair':''}. ${T[t].d}</span>`).join('')}</div>
  <h3>Omens (optional)</h3><p>One is drawn at the start of each round and lasts until it ends.</p><ul>${Object.values(EV).map(v=>`<li><b>${v.name}</b>. ${v.d}</li>`).join('')}</ul></div>`}
@@ -835,7 +835,7 @@ $('hand').addEventListener('click',e=>{
 $('hand').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
 $('bPlay').onclick=humanPlay;
 const confirmEnd=async k=>{busy=true;const s=score(all(cur())),cb=colorBonus(all(cur()));
- const ok=await ask(k?'Tempt Fate?':'SO MOTE IT BE?',k?`<p>Your brew is <b>${s} pts</b> with an aura bonus of <b>${cb}</b>. Your cards are sealed and every rival gets one last turn.</p><p>If nobody beats ${s}, you score ${s+cb} and they score only their aura. If someone does, you score only ${cb}.</p>`:`<p>End the round now with <b>${s} pts</b>? Everyone scores their brew.</p>`,[{html:k?'Tempt Fate':'So mote it be',val:1},{html:'Not yet',val:0,cls:'opt ghost2'}]);
+ const ok=await ask(k?'Dare the Coven?':'Pour the Brew?',k?`<p>Your brew is <b>${s} pts</b> with an aura bonus of <b>${cb}</b>. Your cards are sealed and every rival gets one last turn.</p><p>If nobody beats ${s}, you score ${s+cb} and they score only their aura. If someone does, you score only ${cb}.</p>`:`<p>End the round now with <b>${s} pts</b>? Everyone scores their brew.</p>`,[{html:k?'Dare the Coven':'Pour the Brew',val:1},{html:'Not yet',val:0,cls:'opt ghost2'}]);
  busy=false;render();return ok&&myTurn()&&G.phase==='act'};
 $('bStop').onclick=async()=>{if(myTurn()&&G.phase==='act'&&!ev('nohaggle')&&await confirmEnd(0))callStop()};
 $('bDare').onclick=async()=>{if(myTurn()&&G.phase==='act'&&await confirmEnd(1))callDare()};
