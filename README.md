@@ -2,7 +2,7 @@
 
 A fast mobile card game for 1 player against 1–3 rival witches. Draw ingredients, cast pairs for spells, and decide whether to end the night safely (Pour the Brew) or dare the coven for a bigger one.
 
-**Play:** https://jennamarshall.github.io/hex-appeal/
+**Play:** https://buttercupcreations.github.io/hex-appeal/
 
 ## Install it as an app
 
